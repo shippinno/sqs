@@ -1,0 +1,9 @@
+version: '3'
+services:
+    php:
+      container_name: php7.1_composer
+      build:
+        context: ./docker/php
+      image: 'php/7.1apache'
+      volumes:
+        - .:/code
