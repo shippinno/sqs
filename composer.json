@@ -6,13 +6,13 @@
     "homepage": "https://enqueue.forma-pro.com/",
     "license": "MIT",
     "require": {
-        "php": "^7.3",
+        "php": "^8.2",
         "queue-interop/queue-interop": "^0.8",
         "enqueue/dsn": "^0.10.4",
         "aws/aws-sdk-php": "~3.26"
     },
     "require-dev": {
-        "phpunit/phpunit": "~5.4.0",
+        "phpunit/phpunit": "^10.1",
         "enqueue/test": "^0.10.0",
         "queue-interop/queue-spec": "0.6.x-dev"
     },

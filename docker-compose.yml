@@ -4,6 +4,6 @@ services:
       container_name: php7.1_composer
       build:
         context: ./docker/php
-      image: 'php/7.3apache'
+      image: 'php/8.2apache'
       volumes:
         - .:/code
