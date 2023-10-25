@@ -1,7 +1,7 @@
 version: '3'
 services:
-    php:
-      container_name: php7.1_composer
+  php:
+      container_name: php8.2_composer
       build:
         context: ./docker/php
       image: 'php/8.2apache'

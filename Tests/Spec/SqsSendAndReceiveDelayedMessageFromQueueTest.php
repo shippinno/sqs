@@ -28,7 +28,7 @@ class SqsSendAndReceiveDelayedMessageFromQueueTest extends SendAndReceiveDelayed
      */
     private $queue;
 
-    protected function tearDown()
+    protected function tearDown(): void
     {
         parent::tearDown();
 

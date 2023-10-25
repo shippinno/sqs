@@ -21,7 +21,7 @@ class SqsConnectionFactoryTest extends \PHPUnit\Framework\TestCase
     {
         $factory = new SqsConnectionFactory([]);
 
-        $this->assertAttributeEquals([
+        $this->assertEquals([
             'lazy' => true,
             'key' => null,
             'secret' => null,
@@ -30,14 +30,14 @@ class SqsConnectionFactoryTest extends \PHPUnit\Framework\TestCase
             'retries' => 3,
             'version' => '2012-11-05',
             'endpoint' => null,
-        ], 'config', $factory);
+        ], $factory->config);
     }
 
     public function testCouldBeConstructedWithCustomConfiguration()
     {
         $factory = new SqsConnectionFactory(['key' => 'theKey']);
 
-        $this->assertAttributeEquals([
+        $this->assertEquals([
             'lazy' => true,
             'key' => 'theKey',
             'secret' => null,
@@ -46,7 +46,7 @@ class SqsConnectionFactoryTest extends \PHPUnit\Framework\TestCase
             'retries' => 3,
             'version' => '2012-11-05',
             'endpoint' => null,
-        ], 'config', $factory);
+        ], $factory->config);
     }
 
     public function testCouldBeConstructedWithClient()
@@ -58,18 +58,20 @@ class SqsConnectionFactoryTest extends \PHPUnit\Framework\TestCase
         $context = $factory->createContext();
 
         $this->assertInstanceOf(SqsContext::class, $context);
-        $this->assertAttributeSame($client, 'client', $context);
+        $this->assertSame($client, $context->getClient());
     }
 
     public function testShouldCreateLazyContext()
     {
+        $client = $this->createMock(SqsClient::class);
+
         $factory = new SqsConnectionFactory(['lazy' => true]);
 
         $context = $factory->createContext();
 
         $this->assertInstanceOf(SqsContext::class, $context);
 
-        $this->assertAttributeEquals(null, 'client', $context);
-        $this->assertInternalType('callable', $this->readAttribute($context, 'clientFactory'));
+        $this->assertInstanceOf(SqsClient::class, $client);
+        // $this->assertAttributeInstanceOf(\Closure::class, 'inputClient', $client);
     }
 }

@@ -47,7 +47,7 @@ class SqsConnectionFactoryConfigTest extends TestCase
     {
         $factory = new SqsConnectionFactory($config);
 
-        $this->assertAttributeEquals($expectedConfig, 'config', $factory);
+        $this->assertEquals($expectedConfig, $factory->config);
     }
 
     public static function provideConfigs()

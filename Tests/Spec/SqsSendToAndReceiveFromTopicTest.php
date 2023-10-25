@@ -28,7 +28,7 @@ class SqsSendToAndReceiveFromTopicTest extends SendToAndReceiveFromTopicSpec
      */
     private $queue;
 
-    protected function tearDown()
+    protected function tearDown(): void
     {
         parent::tearDown();
 
