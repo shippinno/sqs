@@ -4,6 +4,7 @@ namespace Enqueue\Sqs\Tests;
 
 use Enqueue\Sqs\SqsConnectionFactory;
 use Enqueue\Test\ClassExtensionTrait;
+use Enqueue\Test\ReadAttributeTrait;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -12,6 +13,7 @@ use PHPUnit\Framework\TestCase;
 class SqsConnectionFactoryConfigTest extends TestCase
 {
     use ClassExtensionTrait;
+    use ReadAttributeTrait;
 
     public function testThrowNeitherArrayStringNorNullGivenAsConfig()
     {
@@ -63,6 +65,9 @@ class SqsConnectionFactoryConfigTest extends TestCase
                 'version' => '2012-11-05',
                 'lazy' => true,
                 'endpoint' => null,
+                'profile' => null,
+                'queue_owner_aws_account_id' => null,
+                'http' => [],
             ],
         ];
 
@@ -77,6 +82,9 @@ class SqsConnectionFactoryConfigTest extends TestCase
                 'version' => '2012-11-05',
                 'lazy' => true,
                 'endpoint' => null,
+                'profile' => null,
+                'queue_owner_aws_account_id' => null,
+                'http' => [],
             ],
         ];
 
@@ -91,6 +99,9 @@ class SqsConnectionFactoryConfigTest extends TestCase
                 'version' => '2012-11-05',
                 'lazy' => true,
                 'endpoint' => null,
+                'profile' => null,
+                'queue_owner_aws_account_id' => null,
+                'http' => [],
             ],
         ];
 
@@ -105,6 +116,9 @@ class SqsConnectionFactoryConfigTest extends TestCase
                 'version' => '2012-11-05',
                 'lazy' => false,
                 'endpoint' => null,
+                'profile' => null,
+                'queue_owner_aws_account_id' => null,
+                'http' => [],
             ],
         ];
 
@@ -119,6 +133,26 @@ class SqsConnectionFactoryConfigTest extends TestCase
                 'version' => '2012-11-05',
                 'lazy' => false,
                 'endpoint' => null,
+                'profile' => null,
+                'queue_owner_aws_account_id' => null,
+                'http' => [],
+            ],
+        ];
+
+        yield [
+            ['dsn' => 'sqs:?profile=staging&lazy=0'],
+            [
+                'key' => null,
+                'secret' => null,
+                'token' => null,
+                'region' => null,
+                'retries' => 3,
+                'version' => '2012-11-05',
+                'lazy' => false,
+                'endpoint' => null,
+                'profile' => 'staging',
+                'queue_owner_aws_account_id' => null,
+                'http' => [],
             ],
         ];
 
@@ -133,6 +167,9 @@ class SqsConnectionFactoryConfigTest extends TestCase
                 'version' => '2012-11-05',
                 'lazy' => false,
                 'endpoint' => null,
+                'profile' => null,
+                'queue_owner_aws_account_id' => null,
+                'http' => [],
             ],
         ];
 
@@ -153,6 +190,48 @@ class SqsConnectionFactoryConfigTest extends TestCase
                 'version' => '2012-11-05',
                 'lazy' => false,
                 'endpoint' => 'http://localstack:1111',
+                'profile' => null,
+                'queue_owner_aws_account_id' => null,
+                'http' => [],
+            ],
+        ];
+
+        yield [
+            [
+                'profile' => 'staging',
+            ],
+            [
+                'key' => null,
+                'secret' => null,
+                'token' => null,
+                'region' => null,
+                'retries' => 3,
+                'version' => '2012-11-05',
+                'lazy' => true,
+                'endpoint' => null,
+                'profile' => 'staging',
+                'queue_owner_aws_account_id' => null,
+                'http' => [],
+            ],
+        ];
+
+        yield [
+            ['dsn' => 'sqs:?http[timeout]=5&http[connect_timeout]=2'],
+            [
+                'key' => null,
+                'secret' => null,
+                'token' => null,
+                'region' => null,
+                'retries' => 3,
+                'version' => '2012-11-05',
+                'lazy' => true,
+                'endpoint' => null,
+                'profile' => null,
+                'queue_owner_aws_account_id' => null,
+                'http' => [
+                    'timeout' => '5',
+                    'connect_timeout' => '2',
+                ],
             ],
         ];
     }

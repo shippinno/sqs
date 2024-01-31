@@ -2,15 +2,19 @@
 
 namespace Enqueue\Sqs\Tests;
 
-use Aws\Sqs\SqsClient;
+use Aws\Sqs\SqsClient as AwsSqsClient;
+use Enqueue\Sqs\SqsClient;
 use Enqueue\Sqs\SqsConnectionFactory;
 use Enqueue\Sqs\SqsContext;
 use Enqueue\Test\ClassExtensionTrait;
+use Enqueue\Test\ReadAttributeTrait;
 use Interop\Queue\ConnectionFactory;
+use PHPUnit\Framework\TestCase;
 
-class SqsConnectionFactoryTest extends \PHPUnit\Framework\TestCase
+class SqsConnectionFactoryTest extends TestCase
 {
     use ClassExtensionTrait;
+    use ReadAttributeTrait;
 
     public function testShouldImplementConnectionFactoryInterface()
     {
@@ -51,9 +55,9 @@ class SqsConnectionFactoryTest extends \PHPUnit\Framework\TestCase
 
     public function testCouldBeConstructedWithClient()
     {
-        $client = $this->createMock(SqsClient::class);
+        $awsClient = $this->createMock(AwsSqsClient::class);
 
-        $factory = new SqsConnectionFactory($client);
+        $factory = new SqsConnectionFactory($awsClient);
 
         $context = $factory->createContext();
 
