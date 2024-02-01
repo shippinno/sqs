@@ -34,6 +34,9 @@ class SqsConnectionFactoryTest extends TestCase
             'retries' => 3,
             'version' => '2012-11-05',
             'endpoint' => null,
+            'profile' => null,
+            'queue_owner_aws_account_id' => null,
+            'http' => [],
         ], $factory->config);
     }
 
@@ -50,6 +53,9 @@ class SqsConnectionFactoryTest extends TestCase
             'retries' => 3,
             'version' => '2012-11-05',
             'endpoint' => null,
+            'profile' => null,
+            'queue_owner_aws_account_id' => null,
+            'http' => [],
         ], $factory->config);
     }
 
@@ -62,7 +68,10 @@ class SqsConnectionFactoryTest extends TestCase
         $context = $factory->createContext();
 
         $this->assertInstanceOf(SqsContext::class, $context);
-        $this->assertSame($client, $context->getClient());
+
+        $client = $this->readAttribute($context, 'client');
+        $this->assertInstanceOf(SqsClient::class, $client);
+        $this->assertAttributeSame($awsClient, 'inputClient', $client);
     }
 
     public function testShouldCreateLazyContext()

@@ -24,6 +24,9 @@ class SqsProducerTest extends TestCase
         $this->assertClassImplements(Producer::class, SqsProducer::class);
     }
 
+    /**
+     * @doesNotPerformAssertions
+     */
     public function testCouldBeConstructedWithRequiredArguments()
     {
         new SqsProducer($this->createSqsContextMock());
@@ -133,6 +136,7 @@ class SqsProducerTest extends TestCase
     {
         $expectedArguments = [
             '@region' => 'theRegion',
+            'QueueUrl' => 'theQueueUrl',
             'MessageAttributes' => [
                 'Headers' => [
                     'DataType' => 'String',
@@ -140,7 +144,6 @@ class SqsProducerTest extends TestCase
                 ],
             ],
             'MessageBody' => 'theBody',
-            'QueueUrl' => 'theQueueUrl',
         ];
 
         $client = $this->createSqsClientMock();
@@ -239,6 +242,7 @@ class SqsProducerTest extends TestCase
     public function testShouldSendMessageBatch()
     {
         $expectedArguments = [
+            '@region' => null,
             'QueueUrl' => 'theQueueUrl',
             'Entries' => [
                 [
@@ -304,7 +308,7 @@ class SqsProducerTest extends TestCase
         ;
         $context
             ->expects($this->once())
-            ->method('getClient')
+            ->method('getSqsClient')
             ->will($this->returnValue($client))
         ;
 

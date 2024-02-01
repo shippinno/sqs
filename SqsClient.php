@@ -78,6 +78,11 @@ class SqsClient
         return $this->callApi('sendMessage', $args);
     }
 
+    public function sendMessageBatch(array $args): Result
+    {
+        return $this->callApi('sendMessageBatch', $args);
+    }
+
     public function getAWSClient(): AwsSqsClient
     {
         $this->resolveClient();

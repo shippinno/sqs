@@ -40,7 +40,7 @@ class SqsProducer implements Producer
 
         $arguments = $this->arguments($destination, $message);
 
-        $result = $this->context->getClient()->sendMessage($arguments);
+        $result = $this->context->getSqsClient()->sendMessage($arguments);
 
         if (false == $result->hasKey('MessageId')) {
             throw new \RuntimeException('Message was not sent');
@@ -107,7 +107,7 @@ class SqsProducer implements Producer
 
         $arguments = $this->arguments($destination, $messages);
 
-        $result = $this->context->getClient()->sendMessageBatch($arguments);
+        $result = $this->context->getSqsClient()->sendMessageBatch($arguments);
 
         $successful = [];
         if ($result->hasKey('Successful') && count($result->get('Successful')) > 0) {
@@ -128,6 +128,7 @@ class SqsProducer implements Producer
     private function arguments(Destination $destination, $messages): array
     {
         $arguments = [
+            '@region' => $destination->getRegion(),
             'QueueUrl' => $this->context->getQueueUrl($destination),
         ];
 
@@ -160,10 +161,6 @@ class SqsProducer implements Producer
             throw new InvalidMessageException('The message body must be a non-empty string.');
         }
 
-        $body = $message->getBody();
-        if (empty($body)) {
-            throw new InvalidMessageException('The message body must be a non-empty string.');
-        }
         $arguments = [
             'MessageAttributes' => [
                 'Headers' => [
@@ -174,7 +171,7 @@ class SqsProducer implements Producer
             'MessageBody' => $body,
         ];
         if (null !== $this->deliveryDelay) {
-            $arguments['DelaySeconds'] = (int) $this->deliveryDelay / 1000;
+            $arguments['DelaySeconds'] = (int) ceil($this->deliveryDelay / 1000);
         }
 
         if ($message->getDelaySeconds()) {
