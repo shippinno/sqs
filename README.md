@@ -37,6 +37,6 @@ It is released under the [MIT License](LICENSE).
 # 依存の取得
 docker compose run --rm -u "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer php composer install
 
-# テスト（functional グループは実際の SQS か localstack が要るので除く）
-docker compose run --rm -u "$(id -u):$(id -g)" php vendor/bin/phpunit --exclude-group=functional
+# テスト（Tests/Functional と Tests/Spec の SQS に接続するテストは、環境変数 SQS_DSN が無いと skip される）
+docker compose run --rm -u "$(id -u):$(id -g)" php vendor/bin/phpunit
 ```
