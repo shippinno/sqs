@@ -43,4 +43,9 @@ docker compose run --rm -u "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer ph
 
 # テスト（Tests/Functional と Tests/Spec の SQS に接続するテストは、環境変数 SQS_DSN が無いと skip される）
 docker compose run --rm -u "$(id -u):$(id -g)" php vendor/bin/phpunit
+
+# SQS に接続するテストも流す（SQS_DSN はシェルの環境変数に入れておき、値はコマンドに書かない）
+docker compose run --rm -u "$(id -u):$(id -g)" -e SQS_DSN php vendor/bin/phpunit
 ```
+
+SQS_DSN の形式は `sqs:?key=...&secret=...&region=...`。SQS 互換のローカルサーバー（ElasticMQ など）に向けるときは `&endpoint=http://<host>:9324` を足す。テストはキューを作り、一部は消さずに残すので、本番のアカウントには向けず、検証用のアカウントか ElasticMQ などに向ける。
