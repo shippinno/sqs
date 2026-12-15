@@ -351,7 +351,7 @@ class SqsConsumerTest extends TestCase
         ], $result->getAttributes());
         $this->assertTrue($result->isRedelivered());
         $this->assertEquals('The Receipt', $result->getReceiptHandle());
-        // 送信側が付けた message_id を、SQS が振った MessageId で上書きしない（shippinno/job が送信時の ID で突き合わせるため）
+        // message_id は送信側が付ける ID。受信時に SQS が振った MessageId で上書きしない
         $this->assertEquals('theProducerMessageId', $result->getMessageId());
     }
 

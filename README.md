@@ -27,6 +27,10 @@ This is an implementation of Queue Interop specification. It allows you to send 
 
 It is released under the [MIT License](LICENSE).
 
+## 上流（php-enqueue/sqs）との違い
+
+- 受信したメッセージの `message_id` を、SQS が振った MessageId で上書きしない（上流は php-enqueue/enqueue-dev#992 で上書きするようにした）。`message_id` は送信側が付けた ID のまま返る。上流を取り込むときは、この違いを残す
+
 ## 開発環境
 
 `docker/php83` は shippinno/shippinno-php7.4 の `docker/php83`（`feature/php83` のコミット `ad52754`）をそのまま写したもので、本体と同じ PHP・拡張・php.ini でテストできる。ここだけで書き換えず、本体側の変更に合わせて写し直す。
