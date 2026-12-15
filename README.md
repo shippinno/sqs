@@ -26,3 +26,17 @@ This is an implementation of Queue Interop specification. It allows you to send 
 ## License
 
 It is released under the [MIT License](LICENSE).
+
+## 開発環境
+
+`docker/php83` は shippinno/shippinno-php7.4 の `docker/php83`（`feature/php83` のコミット `ad52754`）をそのまま写したもので、本体と同じ PHP・拡張・php.ini でテストできる。ここだけで書き換えず、本体側の変更に合わせて写し直す。
+
+依存はすべて公開パッケージなので、取得に GitHub のトークンは要らない。
+
+```bash
+# 依存の取得
+docker compose run --rm -u "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer php composer install
+
+# テスト（functional グループは実際の SQS か localstack が要るので除く）
+docker compose run --rm -u "$(id -u):$(id -g)" php vendor/bin/phpunit --exclude-group=functional
+```
