@@ -305,7 +305,7 @@ class SqsConsumerTest extends TestCase
             ],
             'MessageAttributes' => [
                 'Headers' => [
-                    'StringValue' => json_encode([['hkey' => 'hvalue'], ['key' => 'value']]),
+                    'StringValue' => json_encode([['hkey' => 'hvalue', 'message_id' => 'theProducerMessageId'], ['key' => 'value']]),
                     'DataType' => 'String',
                 ],
             ],
@@ -341,7 +341,7 @@ class SqsConsumerTest extends TestCase
 
         $this->assertInstanceOf(SqsMessage::class, $result);
         $this->assertEquals('The Body', $result->getBody());
-        $this->assertEquals(['hkey' => 'hvalue', 'message_id' => 'theMessageId'], $result->getHeaders());
+        $this->assertEquals(['hkey' => 'hvalue', 'message_id' => 'theProducerMessageId'], $result->getHeaders());
         $this->assertEquals(['key' => 'value'], $result->getProperties());
         $this->assertEquals([
             'SenderId' => 'AROAX5IAWYILCTYIS3OZ5:foo@bar.com',
@@ -351,7 +351,52 @@ class SqsConsumerTest extends TestCase
         ], $result->getAttributes());
         $this->assertTrue($result->isRedelivered());
         $this->assertEquals('The Receipt', $result->getReceiptHandle());
-        $this->assertEquals('theMessageId', $result->getMessageId());
+        // 送信側が付けた message_id を、SQS が振った MessageId で上書きしない（shippinno/job が送信時の ID で突き合わせるため）
+        $this->assertEquals('theProducerMessageId', $result->getMessageId());
+    }
+
+    public function testShouldNotSetSqsMessageIdAsMessageIdOnReceive()
+    {
+        $client = $this->createSqsClientMock();
+        $client
+            ->expects($this->once())
+            ->method('receiveMessage')
+            ->willReturn(new Result(['Messages' => [[
+                'Body' => 'The Body',
+                'ReceiptHandle' => 'The Receipt',
+                'MessageId' => 'theMessageId',
+                'MessageAttributes' => [
+                    'Headers' => [
+                        'StringValue' => json_encode([['hkey' => 'hvalue'], ['key' => 'value']]),
+                        'DataType' => 'String',
+                    ],
+                ],
+            ]]]))
+        ;
+
+        $context = $this->createContextMock();
+        $context
+            ->expects($this->once())
+            ->method('getSqsClient')
+            ->willReturn($client)
+        ;
+        $context
+            ->expects($this->once())
+            ->method('getQueueUrl')
+            ->willReturn('theQueueUrl')
+        ;
+        $context
+            ->expects($this->once())
+            ->method('createMessage')
+            ->willReturn(new SqsMessage())
+        ;
+
+        $consumer = new SqsConsumer($context, new SqsDestination('queue'));
+        $result = $consumer->receiveNoWait();
+
+        // 送信側が message_id を付けていなければ null のまま（v1.0.0 と同じ挙動）
+        $this->assertNull($result->getMessageId());
+        $this->assertEquals(['hkey' => 'hvalue'], $result->getHeaders());
     }
 
     public function testShouldReceiveMessageWithCustomRegion()

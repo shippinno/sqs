@@ -90,6 +90,7 @@ class SqsCommonUseCasesTest extends TestCase
             ['FooProperty' => 'FooVal'],
             ['BarHeader' => 'BarVal']
         );
+        $message->setMessageId('theProducerMessageId');
 
         $producer = $this->context->createProducer();
         $producer->send($queue, $message);
@@ -103,7 +104,8 @@ class SqsCommonUseCasesTest extends TestCase
         $this->assertEquals(__METHOD__, $message->getBody());
         $this->assertEquals(['FooProperty' => 'FooVal'], $message->getProperties());
         $this->assertEquals('BarVal', $message->getHeaders()['BarHeader']);
-        $this->assertNotNull($message->getMessageId());
+        // 送信時に付けた ID が、受信後も同じであること（SQS が振った MessageId で上書きしない）
+        $this->assertEquals('theProducerMessageId', $message->getMessageId());
     }
 
     public function testProduceAndReceiveOneMessageSentDirectlyToTopic()
