@@ -3,7 +3,7 @@
 namespace Enqueue\Sqs\Tests;
 
 use Aws\Result;
-use Aws\Sqs\SqsClient;
+use Enqueue\Sqs\SqsClient;
 use Enqueue\Sqs\SqsConsumer;
 use Enqueue\Sqs\SqsContext;
 use Enqueue\Sqs\SqsDestination;
@@ -24,6 +24,9 @@ class SqsConsumerTest extends TestCase
         $this->assertClassImplements(Consumer::class, SqsConsumer::class);
     }
 
+    /**
+     * @doesNotPerformAssertions
+     */
     public function testCouldBeConstructedWithRequiredArguments()
     {
         new SqsConsumer($this->createContextMock(), new SqsDestination('queue'));
@@ -53,13 +56,17 @@ class SqsConsumerTest extends TestCase
         $client
             ->expects($this->once())
             ->method('deleteMessage')
-            ->with($this->identicalTo(['QueueUrl' => 'theQueueUrl', 'ReceiptHandle' => 'theReceipt']))
+            ->with($this->identicalTo([
+                '@region' => null,
+                'QueueUrl' => 'theQueueUrl',
+                'ReceiptHandle' => 'theReceipt',
+            ]))
         ;
 
         $context = $this->createContextMock();
         $context
             ->expects($this->once())
-            ->method('getClient')
+            ->method('getSqsClient')
             ->willReturn($client)
         ;
         $context
@@ -72,6 +79,41 @@ class SqsConsumerTest extends TestCase
         $message->setReceiptHandle('theReceipt');
 
         $consumer = new SqsConsumer($context, new SqsDestination('queue'));
+        $consumer->acknowledge($message);
+    }
+
+    public function testCouldAcknowledgeMessageWithCustomRegion()
+    {
+        $client = $this->createSqsClientMock();
+        $client
+            ->expects($this->once())
+            ->method('deleteMessage')
+            ->with($this->identicalTo([
+                '@region' => 'theRegion',
+                'QueueUrl' => 'theQueueUrl',
+                'ReceiptHandle' => 'theReceipt',
+            ]))
+        ;
+
+        $context = $this->createContextMock();
+        $context
+            ->expects($this->once())
+            ->method('getSqsClient')
+            ->willReturn($client)
+        ;
+        $context
+            ->expects($this->once())
+            ->method('getQueueUrl')
+            ->willReturn('theQueueUrl')
+        ;
+
+        $message = new SqsMessage();
+        $message->setReceiptHandle('theReceipt');
+
+        $destination = new SqsDestination('queue');
+        $destination->setRegion('theRegion');
+
+        $consumer = new SqsConsumer($context, $destination);
         $consumer->acknowledge($message);
     }
 
@@ -90,13 +132,17 @@ class SqsConsumerTest extends TestCase
         $client
             ->expects($this->once())
             ->method('deleteMessage')
-            ->with($this->identicalTo(['QueueUrl' => 'theQueueUrl', 'ReceiptHandle' => 'theReceipt']))
+            ->with($this->identicalTo([
+                '@region' => null,
+                'QueueUrl' => 'theQueueUrl',
+                'ReceiptHandle' => 'theReceipt',
+            ]))
         ;
 
         $context = $this->createContextMock();
         $context
             ->expects($this->once())
-            ->method('getClient')
+            ->method('getSqsClient')
             ->willReturn($client)
         ;
         $context
@@ -116,31 +162,23 @@ class SqsConsumerTest extends TestCase
         $consumer->reject($message);
     }
 
-    public function testShouldRejectMessageAndRequeue()
+    public function testShouldRejectMessageWithCustomRegion()
     {
         $client = $this->createSqsClientMock();
         $client
             ->expects($this->once())
             ->method('deleteMessage')
-            ->with($this->identicalTo(['QueueUrl' => 'theQueueUrl', 'ReceiptHandle' => 'theReceipt']))
-        ;
-
-        $message = new SqsMessage();
-        $message->setReceiptHandle('theReceipt');
-
-        $destination = new SqsDestination('queue');
-
-        $producer = $this->createProducerMock();
-        $producer
-            ->expects($this->once())
-            ->method('send')
-            ->with($this->identicalTo($destination), $this->identicalTo($message))
+            ->with($this->identicalTo([
+                '@region' => 'theRegion',
+                'QueueUrl' => 'theQueueUrl',
+                'ReceiptHandle' => 'theReceipt',
+            ]))
         ;
 
         $context = $this->createContextMock();
         $context
             ->expects($this->once())
-            ->method('getClient')
+            ->method('getSqsClient')
             ->willReturn($client)
         ;
         $context
@@ -149,10 +187,96 @@ class SqsConsumerTest extends TestCase
             ->willReturn('theQueueUrl')
         ;
         $context
-            ->expects($this->once())
+            ->expects($this->never())
             ->method('createProducer')
-            ->willReturn($producer)
         ;
+
+        $message = new SqsMessage();
+        $message->setReceiptHandle('theReceipt');
+
+        $destination = new SqsDestination('queue');
+        $destination->setRegion('theRegion');
+
+        $consumer = new SqsConsumer($context, $destination);
+        $consumer->reject($message);
+    }
+
+    public function testShouldRejectMessageAndRequeue()
+    {
+        $client = $this->createSqsClientMock();
+        $client
+            ->expects($this->once())
+            ->method('changeMessageVisibility')
+            ->with($this->identicalTo([
+                '@region' => 'theRegion',
+                'QueueUrl' => 'theQueueUrl',
+                'ReceiptHandle' => 'theReceipt',
+                'VisibilityTimeout' => 0,
+            ]))
+        ;
+
+        $context = $this->createContextMock();
+        $context
+            ->expects($this->once())
+            ->method('getSqsClient')
+            ->willReturn($client)
+        ;
+        $context
+            ->expects($this->once())
+            ->method('getQueueUrl')
+            ->willReturn('theQueueUrl')
+        ;
+        $context
+            ->expects($this->never())
+            ->method('createProducer')
+        ;
+
+        $message = new SqsMessage();
+        $message->setReceiptHandle('theReceipt');
+
+        $destination = new SqsDestination('queue');
+        $destination->setRegion('theRegion');
+
+        $consumer = new SqsConsumer($context, $destination);
+        $consumer->reject($message, true);
+    }
+
+    public function testShouldRejectMessageAndRequeueWithVisibilityTimeout()
+    {
+        $client = $this->createSqsClientMock();
+        $client
+            ->expects($this->once())
+            ->method('changeMessageVisibility')
+            ->with($this->identicalTo([
+                '@region' => 'theRegion',
+                'QueueUrl' => 'theQueueUrl',
+                'ReceiptHandle' => 'theReceipt',
+                'VisibilityTimeout' => 30,
+            ]))
+        ;
+
+        $context = $this->createContextMock();
+        $context
+            ->expects($this->once())
+            ->method('getSqsClient')
+            ->willReturn($client)
+        ;
+        $context
+            ->expects($this->once())
+            ->method('getQueueUrl')
+            ->willReturn('theQueueUrl')
+        ;
+        $context
+            ->expects($this->never())
+            ->method('createProducer')
+        ;
+
+        $message = new SqsMessage();
+        $message->setReceiptHandle('theReceipt');
+        $message->setRequeueVisibilityTimeout(30);
+
+        $destination = new SqsDestination('queue');
+        $destination->setRegion('theRegion');
 
         $consumer = new SqsConsumer($context, $destination);
         $consumer->reject($message, true);
@@ -161,6 +285,7 @@ class SqsConsumerTest extends TestCase
     public function testShouldReceiveMessage()
     {
         $expectedAttributes = [
+            '@region' => null,
             'AttributeNames' => ['All'],
             'MessageAttributeNames' => ['All'],
             'MaxNumberOfMessages' => 1,
@@ -171,12 +296,16 @@ class SqsConsumerTest extends TestCase
         $expectedSqsMessage = [
             'Body' => 'The Body',
             'ReceiptHandle' => 'The Receipt',
+            'MessageId' => 'theMessageId',
             'Attributes' => [
-                'ApproximateReceiveCount' => 3,
+                'SenderId' => 'AROAX5IAWYILCTYIS3OZ5:foo@bar.com',
+                'ApproximateFirstReceiveTimestamp' => '1560512269481',
+                'ApproximateReceiveCount' => '3',
+                'SentTimestamp' => '1560512260079',
             ],
             'MessageAttributes' => [
                 'Headers' => [
-                    'StringValue' => json_encode([['hkey' => 'hvalue'], ['key' => 'value']]),
+                    'StringValue' => json_encode([['hkey' => 'hvalue', 'message_id' => 'theProducerMessageId'], ['key' => 'value']]),
                     'DataType' => 'String',
                 ],
             ],
@@ -193,7 +322,7 @@ class SqsConsumerTest extends TestCase
         $context = $this->createContextMock();
         $context
             ->expects($this->once())
-            ->method('getClient')
+            ->method('getSqsClient')
             ->willReturn($client)
         ;
         $context
@@ -212,15 +341,126 @@ class SqsConsumerTest extends TestCase
 
         $this->assertInstanceOf(SqsMessage::class, $result);
         $this->assertEquals('The Body', $result->getBody());
-        $this->assertEquals(['hkey' => 'hvalue'], $result->getHeaders());
+        $this->assertEquals(['hkey' => 'hvalue', 'message_id' => 'theProducerMessageId'], $result->getHeaders());
         $this->assertEquals(['key' => 'value'], $result->getProperties());
+        $this->assertEquals([
+            'SenderId' => 'AROAX5IAWYILCTYIS3OZ5:foo@bar.com',
+            'ApproximateFirstReceiveTimestamp' => '1560512269481',
+            'ApproximateReceiveCount' => '3',
+            'SentTimestamp' => '1560512260079',
+        ], $result->getAttributes());
         $this->assertTrue($result->isRedelivered());
         $this->assertEquals('The Receipt', $result->getReceiptHandle());
+        // message_id は送信側が付ける ID。受信時に SQS が振った MessageId で上書きしない
+        $this->assertEquals('theProducerMessageId', $result->getMessageId());
+    }
+
+    public function testShouldNotSetSqsMessageIdAsMessageIdOnReceive()
+    {
+        $client = $this->createSqsClientMock();
+        $client
+            ->expects($this->once())
+            ->method('receiveMessage')
+            ->willReturn(new Result(['Messages' => [[
+                'Body' => 'The Body',
+                'ReceiptHandle' => 'The Receipt',
+                'MessageId' => 'theMessageId',
+                'MessageAttributes' => [
+                    'Headers' => [
+                        'StringValue' => json_encode([['hkey' => 'hvalue'], ['key' => 'value']]),
+                        'DataType' => 'String',
+                    ],
+                ],
+            ]]]))
+        ;
+
+        $context = $this->createContextMock();
+        $context
+            ->expects($this->once())
+            ->method('getSqsClient')
+            ->willReturn($client)
+        ;
+        $context
+            ->expects($this->once())
+            ->method('getQueueUrl')
+            ->willReturn('theQueueUrl')
+        ;
+        $context
+            ->expects($this->once())
+            ->method('createMessage')
+            ->willReturn(new SqsMessage())
+        ;
+
+        $consumer = new SqsConsumer($context, new SqsDestination('queue'));
+        $result = $consumer->receiveNoWait();
+
+        // 送信側が message_id を付けていなければ null のまま（v1.0.0 と同じ挙動）
+        $this->assertNull($result->getMessageId());
+        $this->assertEquals(['hkey' => 'hvalue'], $result->getHeaders());
+    }
+
+    public function testShouldReceiveMessageWithCustomRegion()
+    {
+        $expectedAttributes = [
+            '@region' => 'theRegion',
+            'AttributeNames' => ['All'],
+            'MessageAttributeNames' => ['All'],
+            'MaxNumberOfMessages' => 1,
+            'QueueUrl' => 'theQueueUrl',
+            'WaitTimeSeconds' => 0,
+        ];
+
+        $client = $this->createSqsClientMock();
+        $client
+            ->expects($this->once())
+            ->method('receiveMessage')
+            ->with($this->identicalTo($expectedAttributes))
+            ->willReturn(new Result(['Messages' => [[
+                'Body' => 'The Body',
+                'ReceiptHandle' => 'The Receipt',
+                'MessageId' => 'theMessageId',
+                'Attributes' => [
+                    'ApproximateReceiveCount' => 3,
+                ],
+                'MessageAttributes' => [
+                    'Headers' => [
+                        'StringValue' => json_encode([['hkey' => 'hvalue'], ['key' => 'value']]),
+                        'DataType' => 'String',
+                    ],
+                ],
+            ]]]))
+        ;
+
+        $context = $this->createContextMock();
+        $context
+            ->expects($this->once())
+            ->method('getSqsClient')
+            ->willReturn($client)
+        ;
+        $context
+            ->expects($this->once())
+            ->method('getQueueUrl')
+            ->willReturn('theQueueUrl')
+        ;
+        $context
+            ->expects($this->once())
+            ->method('createMessage')
+            ->willReturn(new SqsMessage())
+        ;
+
+        $destination = new SqsDestination('queue');
+        $destination->setRegion('theRegion');
+
+        $consumer = new SqsConsumer($context, $destination);
+        $result = $consumer->receiveNoWait();
+
+        $this->assertInstanceOf(SqsMessage::class, $result);
     }
 
     public function testShouldReturnNullIfThereIsNoNewMessage()
     {
         $expectedAttributes = [
+            '@region' => null,
             'AttributeNames' => ['All'],
             'MessageAttributeNames' => ['All'],
             'MaxNumberOfMessages' => 1,
@@ -239,7 +479,7 @@ class SqsConsumerTest extends TestCase
         $context = $this->createContextMock();
         $context
             ->expects($this->once())
-            ->method('getClient')
+            ->method('getSqsClient')
             ->willReturn($client)
         ;
         $context
@@ -259,29 +499,25 @@ class SqsConsumerTest extends TestCase
     }
 
     /**
-     * @return \PHPUnit_Framework_MockObject_MockObject|SqsProducer
+     * @return \PHPUnit\Framework\MockObject\MockObject|SqsProducer
      */
-    private function createProducerMock()
+    private function createProducerMock(): SqsProducer
     {
         return $this->createMock(SqsProducer::class);
     }
 
     /**
-     * @return \PHPUnit_Framework_MockObject_MockObject|SqsClient
+     * @return \PHPUnit\Framework\MockObject\MockObject|SqsClient
      */
-    private function createSqsClientMock()
+    private function createSqsClientMock(): SqsClient
     {
-        return $this->getMockBuilder(SqsClient::class)
-            ->disableOriginalConstructor()
-            ->setMethods(['deleteMessage', 'receiveMessage'])
-            ->getMock()
-        ;
+        return $this->createMock(SqsClient::class);
     }
 
     /**
-     * @return \PHPUnit_Framework_MockObject_MockObject|SqsContext
+     * @return \PHPUnit\Framework\MockObject\MockObject|SqsContext
      */
-    private function createContextMock()
+    private function createContextMock(): SqsContext
     {
         return $this->createMock(SqsContext::class);
     }
